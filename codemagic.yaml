@@ -1,0 +1,38 @@
+workflows:
+  lc-sidestore:
+    name: LiveContainer+SideStore (-29004 retry patch)
+    instance_type: mac_mini_m1
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build patched SideStore
+        script: |
+          set -e
+          brew install ldid xcbeautify || true
+          git clone --depth 1 -b LiveContainerSupport https://github.com/LiveContainer/SideStore /tmp/SideStore
+          cd /tmp/SideStore
+          git submodule update --init --recursive --depth 1
+          (cd Dependencies/SideSign && git apply "$CM_BUILD_DIR/patches/sidesign.patch")
+          git apply "$CM_BUILD_DIR/patches/sidestore.patch"
+          python3 scripts/ci/workflow.py build
+          ls -lh SideStore.ipa
+          cp SideStore.ipa /tmp/SideStore-patched.ipa
+      - name: Build LiveContainer and package combined IPA
+        script: |
+          set -e
+          git clone --depth 1 --recurse-submodules https://github.com/LiveContainer/LiveContainer /tmp/LiveContainer
+          cd /tmp/LiveContainer
+          export scheme=LiveContainer
+          export archive_path=archive
+          file_to_build=$(ls -A | grep -i '\.xcworkspace$' || ls -A | grep -i '\.xcodeproj$')
+          filetype_parameter=$(echo "$file_to_build" | grep -qi workspace && echo workspace || echo project)
+          set -o pipefail
+          xcodebuild archive -archivePath "$archive_path" -scheme LiveContainer -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release | xcbeautify
+          sed -i '' 's|wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa|cp /tmp/SideStore-patched.ipa SideStore.ipa|' .github/build_github.sh
+          grep -n "SideStore.ipa" .github/build_github.sh
+          bash .github/build_github.sh
+          ls -lh *.ipa
+          cp "LiveContainer+SideStore.ipa" "$CM_BUILD_DIR/"
+    artifacts:
+      - "*.ipa"
