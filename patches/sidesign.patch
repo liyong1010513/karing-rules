@@ -1,0 +1,33 @@
+diff --git a/Sources/Constants.swift b/Sources/Constants.swift
+index 53d3070..fc83ab3 100644
+--- a/Sources/Constants.swift
++++ b/Sources/Constants.swift
+@@ -170,6 +170,11 @@ public enum GrandSlamAuthErrorCodes {
+     public static let tooManyCodesRequested               = -20102
+     public static let tooManyAttempts                     = -21668
+     public static let rateLimited                         = -22411
++    /// Apple refused the anisette identity itself, before checking the
++    /// account ("possible environment mismatch"). Since ~2026-12-20 most
++    /// newly provisioned identities get this; a fresh identity is the
++    /// only way on (SideInstaller 2.7.1 retries up to 20).
++    public static let anisetteIdentityRefused             = -29004
+ }
+ 
+ public enum DeveloperPortalResultCodes {
+diff --git a/Sources/DeveloperPortal/Authentication.swift b/Sources/DeveloperPortal/Authentication.swift
+index 0b8e0f2..3b56edf 100644
+--- a/Sources/DeveloperPortal/Authentication.swift
++++ b/Sources/DeveloperPortal/Authentication.swift
+@@ -317,7 +317,12 @@ public extension DeveloperPortal {
+         request.httpMethod = "POST"
+         request.httpBody = plistData
+ 
++        // Since 2026-12-25 Apple answers a GrandSlam init/complete that
++        // names no app with -20970 before checking the password
++        // (SideInstaller 2.7.1 app_headers()). Any name works.
+         let headers: [String: String] = [
++            "X-Apple-Client-App-Name": "SideStore",
++            "X-Apple-I-Client-Bundle-Id": "com.SideStore.SideStore",
+             "Content-Type": "text/x-xml-plist",
+             "X-MMe-Client-Info": anisetteData.clientInfo,
+             "Accept": "*/*",
