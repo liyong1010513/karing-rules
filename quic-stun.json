@@ -1,0 +1,1 @@
+{"version":2,"rules":[{"network":"udp","port":[443,3478,5349,19302]}]}
