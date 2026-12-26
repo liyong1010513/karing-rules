@@ -1,0 +1,23 @@
+diff --git a/SideStore/Core/Anisette/AnisetteConfigManager.swift b/SideStore/Core/Anisette/AnisetteConfigManager.swift
+index 161f608..be4c87a 100644
+--- a/SideStore/Core/Anisette/AnisetteConfigManager.swift
++++ b/SideStore/Core/Anisette/AnisetteConfigManager.swift
+@@ -71,6 +71,18 @@ public actor AnisetteConfigManager {
+         return generated
+     }
+     
++    /// Drop the current anisette identity (adi.pb blob + device
++    /// identifier) so the next fetch provisions a fresh one. Used when
++    /// Apple refuses the identity with GrandSlam -29004; mirrors
++    /// SideInstaller 2.7.1 RemoteV3AnisetteProvider::refuse_identity,
++    /// except SideStore keeps a single identity slot, so the refused
++    /// one is deleted outright instead of marked for a saved token.
++    public nonisolated func refuseCurrentIdentity() {
++        anisetteAdiBlob = nil
++        anisetteIdentifier = nil
++        SideSign.AnisetteDataManager.shared.clearCache()
++    }
++
+     private nonisolated var configFileURL: URL {
+         let libraryDirectory = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
+         return libraryDirectory.appendingPathComponent("anisette-config.json")
